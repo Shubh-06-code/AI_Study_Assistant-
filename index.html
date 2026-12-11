@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Study Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;0,600;1,400&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16233F;
+    --ink-soft:#51608A;
+    --paper:#FAF6EC;
+    --paper-raised:#FFFDF7;
+    --rule:#CDBFA0;
+    --rule-soft:#E4DAC2;
+    --amber:#E8A33D;
+    --amber-deep:#C9821F;
+    --margin:#A6402F;
+    --good:#3E7A52;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Public Sans', sans-serif;
+    font-size:15.5px;
+    line-height:1.6;
+  }
+  h1,h2,h3{
+    font-family:'Newsreader', serif;
+    font-weight:600;
+    margin:0 0 .4em 0;
+    color:var(--ink);
+  }
+  .app{
+    max-width:980px;
+    margin:0 auto;
+    padding:0 22px 70px;
+  }
+  header.top{
+    padding:34px 0 18px;
+    border-bottom:1px solid var(--rule);
+    margin-bottom:0;
+  }
+  header.top .kicker{
+    font-family:'Newsreader', serif;
+    font-style:italic;
+    color:var(--ink-soft);
+    font-size:15px;
+    margin-bottom:2px;
+  }
+  header.top h1{
+    font-size:34px;
+    letter-spacing:-0.01em;
+  }
+  nav.tabs{
+    display:flex;
+    gap:2px;
+    margin-top:22px;
+    flex-wrap:wrap;
+  }
+  nav.tabs button{
+    font-family:'Public Sans', sans-serif;
+    font-size:14px;
+    font-weight:600;
+    color:var(--ink-soft);
+    background:transparent;
+    border:1px solid var(--rule);
+    border-bottom:none;
+    padding:10px 16px;
+    border-radius:6px 6px 0 0;
+    cursor:pointer;
+    position:relative;
+    top:1px;
+  }
+  nav.tabs button.active{
+    color:var(--ink);
+    background:var(--paper-raised);
+    border-color:var(--rule);
+    border-bottom:1px solid var(--paper-raised);
+  }
+  main.well{
+    background:var(--paper-raised);
+    border:1px solid var(--rule);
+    border-top:none;
+    padding:30px 30px 34px 40px;
+    position:relative;
+    min-height:420px;
+  }
+  main.well::before{
+    content:"";
+    position:absolute;
+    left:22px;
+    top:0;
+    bottom:0;
+    width:1px;
+    background:var(--margin);
+    opacity:.55;
+  }
+  section.panel{ display:none; }
+  section.panel.active{ display:block; }
+
+  label{
+    display:block;
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--ink-soft);
+    margin-bottom:5px;
+    margin-top:16px;
+  }
+  label:first-of-type{ margin-top:0; }
+  input[type="text"], textarea, select{
+    width:100%;
+    font-family:'Public Sans', sans-serif;
+    font-size:14.5px;
+    color:var(--ink);
+    background:transparent;
+    border:none;
+    border-bottom:1px solid var(--rule);
+    padding:7px 2px;
+    outline:none;
+  }
+  textarea{ resize:vertical; min-height:80px; line-height:1.6; }
+  input[type="text"]:focus, textarea:focus, select:focus{
+    border-bottom:1.5px solid var(--amber-deep);
+  }
+  select{ padding:7px 2px; background:var(--paper-raised); }
+
+  .btn{
+    font-family:'Public Sans', sans-serif;
+    font-weight:600;
+    font-size:13.5px;
+    padding:9px 18px;
+    border-radius:3px;
+    border:1px solid var(--ink);
+    background:var(--ink);
+    color:var(--paper-raised);
+    cursor:pointer;
+  }
+  .btn:hover{ background:#233256; }
+  .btn:disabled{ opacity:.5; cursor:default; }
+  .btn.secondary{
+    background:transparent;
+    color:var(--ink);
+    border:1px solid var(--rule);
+  }
+  .btn.secondary:hover{ border-color:var(--ink); }
+  .btn.amber{
+    background:var(--amber);
+    border-color:var(--amber-deep);
+    color:var(--ink);
+  }
+  .btn.amber:hover{ background:var(--amber-deep); color:var(--paper-raised); }
+  .btn.small{ padding:5px 11px; font-size:12px; }
+  .btn:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible{
+    outline:2px solid var(--amber-deep); outline-offset:2px;
+  }
+
+  .row{ display:flex; gap:16px; flex-wrap:wrap; }
+  .row > div{ flex:1; min-width:180px; }
+
+  .hint{ color:var(--ink-soft); font-size:13px; margin-top:4px; }
+
+  .note-card{
+    border-bottom:1px solid var(--rule-soft);
+    padding:16px 0;
+  }
+  .note-card:first-of-type{ border-top:1px solid var(--rule-soft); margin-top:22px; }
+  .note-top{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .note-title{ font-family:'Newsreader', serif; font-size:19px; font-weight:600; }
+  .tag-pill{
+    font-size:11.5px; font-weight:600; letter-spacing:.02em;
+    color:var(--margin); border:1px solid var(--margin);
+    border-radius:20px; padding:2px 10px; white-space:nowrap;
+  }
+  .note-content{ margin-top:8px; color:var(--ink); white-space:pre-wrap; }
+  .note-summary{
+    margin-top:10px; padding:10px 12px; background:#FBF1DC;
+    border-left:2px solid var(--amber-deep); font-size:14px; color:var(--ink);
+    display:none; white-space:pre-wrap;
+  }
+  .note-actions{ margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; }
+
+  .empty{ color:var(--ink-soft); font-style:italic; padding:30px 0; font-family:'Newsreader',serif; font-size:16px; }
+
+  .loading{ color:var(--ink-soft); font-size:13.5px; font-style:italic; }
+
+  /* Voice */
+  .mic-btn{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:11px 20px; border-radius:30px;
+    background:var(--ink); color:var(--paper-raised);
+    border:1px solid var(--ink); cursor:pointer; font-weight:600; font-size:14px;
+  }
+  .mic-btn.listening{ background:var(--margin); border-color:var(--margin); }
+  .mic-dot{ width:8px; height:8px; border-radius:50%; background:var(--amber); }
+  .mic-btn.listening .mic-dot{ background:#fff; animation:pulse 1s infinite; }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.3;} }
+  .transcript-box{
+    margin-top:16px; padding:14px 16px; background:#FBF6EA;
+    border:1px dashed var(--rule); min-height:60px; font-family:'Newsreader',serif; font-size:16px;
+  }
+
+  /* Chat */
+  .chat-window{
+    height:360px; overflow-y:auto; border:1px solid var(--rule-soft);
+    padding:16px; background:#FDFBF4; margin-top:14px;
+  }
+  .msg{ margin-bottom:14px; max-width:82%; }
+  .msg.user{ margin-left:auto; text-align:right; }
+  .msg .bubble{
+    display:inline-block; padding:9px 13px; border-radius:4px; font-size:14.5px;
+    text-align:left; line-height:1.55;
+  }
+  .msg.user .bubble{ background:var(--ink); color:var(--paper-raised); }
+  .msg.assistant .bubble{ background:#F1E9D2; color:var(--ink); }
+  .chat-input-row{ display:flex; gap:8px; margin-top:12px; align-items:flex-end; }
+  .chat-input-row textarea{ min-height:44px; }
+
+  /* Quiz */
+  .quiz-q{ font-family:'Newsreader', serif; font-size:19px; margin:18px 0 14px; }
+  .quiz-opt{
+    display:block; width:100%; text-align:left; padding:10px 14px; margin-bottom:8px;
+    border:1px solid var(--rule); background:var(--paper-raised); cursor:pointer; border-radius:3px; font-size:14.5px;
+  }
+  .quiz-opt:hover{ border-color:var(--ink); }
+  .quiz-opt.correct{ border-color:var(--good); background:#EAF4EC; }
+  .quiz-opt.incorrect{ border-color:var(--margin); background:#FBEAE6; }
+  .quiz-explain{ margin-top:10px; font-size:13.5px; color:var(--ink-soft); }
+  .quiz-progress{ font-size:12.5px; color:var(--ink-soft); margin-bottom:6px; }
+  .score-banner{
+    font-family:'Newsreader',serif; font-size:24px; margin:14px 0;
+  }
+
+  /* Progress dashboard */
+  .stat-row{ display:flex; gap:26px; flex-wrap:wrap; margin:18px 0 26px; }
+  .stat{ min-width:120px; }
+  .stat .num{ font-family:'Newsreader',serif; font-size:32px; color:var(--ink); }
+  .stat .lbl{ font-size:12.5px; color:var(--ink-soft); text-transform:none; }
+  .bar-row{ display:flex; align-items:center; gap:12px; margin-bottom:10px; }
+  .bar-label{ width:190px; font-size:13.5px; flex-shrink:0; }
+  .bar-track{ flex:1; height:9px; background:var(--rule-soft); border-radius:5px; overflow:hidden; }
+  .bar-fill{ height:100%; background:var(--amber-deep); }
+
+  /* Recommendations */
+  .rec-card{ border-bottom:1px solid var(--rule-soft); padding:14px 0; }
+  .rec-title{ font-family:'Newsreader',serif; font-size:17px; font-weight:600; }
+  .rec-type{ font-size:11.5px; color:var(--ink-soft); font-weight:600; }
+
+  ::-webkit-scrollbar{ width:9px; }
+  ::-webkit-scrollbar-thumb{ background:var(--rule); border-radius:5px; }
+
+  @media (max-width:600px){
+    main.well{ padding:24px 18px 30px 26px; }
+    main.well::before{ left:14px; }
+    .stat-row{ gap:18px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="kicker">a quieter way to study</div>
+    <h1>AI Study Assistant</h1>
+    <nav class="tabs" id="tabs">
+      <button data-tab="notes" class="active">Notes</button>
+      <button data-tab="voice">Voice Assistant</button>
+      <button data-tab="chat">Ask a Doubt</button>
+      <button data-tab="quiz">Quiz</button>
+      <button data-tab="progress">Progress</button>
+      <button data-tab="recommend">Recommendations</button>
+    </nav>
+  </header>
+
+  <main class="well">
+
+    <!-- NOTES -->
+    <section class="panel active" id="panel-notes">
+      <h2>Notes</h2>
+      <p class="hint">Write a note, tag it by subject, and let the assistant condense it into something exam-ready.</p>
+      <div class="row">
+        <div>
+          <label for="note-title">Title</label>
+          <input type="text" id="note-title" placeholder="e.g. Newton's Laws of Motion" />
+        </div>
+        <div style="flex:0 0 200px; min-width:150px;">
+          <label for="note-tag">Subject / tag</label>
+          <input type="text" id="note-tag" placeholder="Physics" />
+        </div>
+      </div>
+      <label for="note-content">Content</label>
+      <textarea id="note-content" rows="4" placeholder="Type or dictate your note here..."></textarea>
+      <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn amber" id="save-note-btn">Save note</button>
+        <button class="btn secondary" id="clear-note-btn">Clear</button>
+      </div>
+
+      <div class="row" style="margin-top:26px; align-items:flex-end;">
+        <div>
+          <label for="note-search">Search notes</label>
+          <input type="text" id="note-search" placeholder="Search by title, tag or content..." />
+        </div>
+      </div>
+
+      <div id="notes-list"></div>
+    </section>
+
+    <!-- VOICE -->
+    <section class="panel" id="panel-voice">
+      <h2>Voice Assistant</h2>
+      <p class="hint">Speak instead of typing — dictate a note, ask a question hands-free, or have a saved note read back to you. Needs a Chromium-based browser (Chrome, Edge) with microphone access.</p>
+
+      <div style="margin-top:18px;">
+        <button class="mic-btn" id="mic-btn"><span class="mic-dot"></span><span id="mic-label">Start listening</span></button>
+      </div>
+      <div class="transcript-box" id="transcript-box">Your spoken words will appear here…</div>
+      <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn secondary small" id="use-as-note-btn">Use as new note</button>
+        <button class="btn secondary small" id="use-as-chat-btn">Send to chatbot</button>
+      </div>
+
+      <h3 style="margin-top:34px;">Read a note aloud</h3>
+      <div class="row" style="align-items:flex-end;">
+        <div>
+          <label for="voice-note-select">Choose a note</label>
+          <select id="voice-note-select"><option value="">No notes yet</option></select>
+        </div>
+        <div style="flex:0 0 auto;">
+          <button class="btn secondary" id="read-note-btn" style="margin-top:0;">Read aloud</button>
+        </div>
+        <div style="flex:0 0 auto;">
+          <button class="btn secondary" id="stop-read-btn" style="margin-top:0;">Stop</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAT -->
+    <section class="panel" id="panel-chat">
+      <h2>Ask a Doubt</h2>
+      <p class="hint">The AI chatbot for resolving academic questions — type or use the mic.</p>
+      <div class="chat-window" id="chat-window"></div>
+      <div class="chat-input-row">
+        <textarea id="chat-input" rows="2" placeholder="Ask about any subject..."></textarea>
+        <button class="mic-btn" id="chat-mic-btn" style="padding:9px 14px;"><span class="mic-dot"></span></button>
+        <button class="btn amber" id="chat-send-btn">Send</button>
+      </div>
+      <div id="chat-loading" class="loading" style="margin-top:8px; display:none;">Thinking…</div>
+    </section>
+
+    <!-- QUIZ -->
+    <section class="panel" id="panel-quiz">
+      <h2>Quiz Generator</h2>
+      <p class="hint">Pick a note and the assistant will turn it into a short multiple-choice quiz.</p>
+      <div class="row" style="align-items:flex-end;">
+        <div>
+          <label for="quiz-note-select">Generate from note</label>
+          <select id="quiz-note-select"><option value="">No notes yet</option></select>
+        </div>
+        <div style="flex:0 0 auto;">
+          <button class="btn amber" id="gen-quiz-btn" style="margin-top:0;">Generate quiz</button>
+        </div>
+      </div>
+      <div id="quiz-loading" class="loading" style="margin-top:10px; display:none;">Building your quiz…</div>
+      <div id="quiz-body"></div>
+    </section>
+
+    <!-- PROGRESS -->
+    <section class="panel" id="panel-progress">
+      <h2>Progress Dashboard</h2>
+      <div class="stat-row">
+        <div class="stat"><div class="num" id="stat-notes">0</div><div class="lbl">Notes saved</div></div>
+        <div class="stat"><div class="num" id="stat-quizzes">0</div><div class="lbl">Quizzes taken</div></div>
+        <div class="stat"><div class="num" id="stat-avg">–</div><div class="lbl">Average score</div></div>
+      </div>
+      <h3>Quiz history</h3>
+      <div id="progress-bars"><p class="empty">No quizzes taken yet. Results will appear here.</p></div>
+    </section>
+
+    <!-- RECOMMEND -->
+    <section class="panel" id="panel-recommend">
+      <h2>Study Recommendations</h2>
+      <p class="hint">Based on the subjects in your notes, the assistant will suggest what to study next.</p>
+      <button class="btn amber" id="rec-btn" style="margin-top:14px;">Get recommendations</button>
+      <div id="rec-loading" class="loading" style="margin-top:10px; display:none;">Looking at your notes…</div>
+      <div id="rec-list"></div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+// ---------- State (in-memory only) ----------
+let notes = [
+  {
+    id: 1,
+    title: "Newton's Laws of Motion",
+    tag: "Physics",
+    content: "First Law: An object stays at rest or in uniform motion unless acted on by an external force (inertia). Second Law: Force equals mass times acceleration (F = ma). Third Law: Every action has an equal and opposite reaction. These laws form the foundation of classical mechanics and explain everyday motion, from walking to rocket propulsion.",
+    summary: "• Law 1 (Inertia): objects resist changes to their motion unless a force acts.\n• Law 2: F = ma — force, mass and acceleration are directly linked.\n• Law 3: forces always come in equal, opposite action-reaction pairs.\n• Together these laws explain and predict how objects move under forces."
+  },
+  {
+    id: 2,
+    title: "Time Complexity Basics",
+    tag: "Computer Science",
+    content: "Big-O notation describes the upper bound of an algorithm's running time as input size grows. O(1) is constant time, O(log n) is logarithmic (e.g. binary search), O(n) is linear (single loop), O(n log n) is typical of efficient sorts like merge sort, and O(n^2) is quadratic, common in nested loops like bubble sort. Choosing the right data structure often improves complexity more than micro-optimizing code.",
+    summary: null
+  },
+  {
+    id: 3,
+    title: "Cell Structure and Function",
+    tag: "Biology",
+    content: "The cell is the basic unit of life. The nucleus houses DNA and controls cell activities. Mitochondria generate ATP through respiration, earning the nickname 'powerhouse of the cell'. The cell membrane regulates what enters and exits, while the endoplasmic reticulum and Golgi apparatus handle protein synthesis and packaging. Plant cells additionally have a cell wall and chloroplasts for photosynthesis.",
+    summary: "• Nucleus: stores DNA, directs cell activity.\n• Mitochondria: produce ATP (cell's energy currency).\n• Cell membrane: controls what moves in/out of the cell.\n• ER + Golgi: build and package proteins.\n• Plant cells add a cell wall and chloroplasts for photosynthesis."
+  },
+  {
+    id: 4,
+    title: "French Revolution — Key Causes",
+    tag: "History",
+    content: "The French Revolution (1789) arose from a mix of financial crisis due to war debts and lavish spending, social inequality under the rigid estates system, Enlightenment ideas questioning absolute monarchy, and food shortages that angered the common people. The storming of the Bastille on July 14, 1789 became a symbolic turning point.",
+    summary: null
+  }
+];
+let noteIdCounter = 5;
+
+let chatHistory = [
+  { role: 'user', text: "Can you explain the difference between mitosis and meiosis in simple terms?" },
+  { role: 'assistant', text: "Sure! Mitosis makes two identical copies of a cell — it's how your body grows and repairs itself. Meiosis makes four genetically different cells with half the chromosomes — it's how sperm and egg cells are made for reproduction. Think: mitosis = copying, meiosis = mixing and halving." }
+];
+
+let quizHistory = [
+  { tag: "Physics", score: 3, total: 4 },
+  { tag: "Biology", score: 4, total: 4 },
+  { tag: "Computer Science", score: 2, total: 4 }
+];
+let currentQuiz = null; // {questions, index, score}
+
+// ---------- Tabs ----------
+document.getElementById('tabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-tab]');
+  if (!btn) return;
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('section.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+});
+
+// ---------- Claude API helper ----------
+async function askClaude(promptText, opts = {}) {
+  const body = {
+    model: "claude-sonnet-4-6",
+    max_tokens: 1000,
+    messages: opts.messages || [{ role: "user", content: promptText }],
+  };
+  if (opts.system) body.system = opts.system;
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  const text = (data.content || [])
+    .filter(b => b.type === "text")
+    .map(b => b.text)
+    .join("\n");
+  return text;
+}
+
+function stripJsonFence(text) {
+  return text.replace(/```json/gi, "").replace(/```/g, "").trim();
+}
+
+// ---------- Notes ----------
+function renderNotes() {
+  const list = document.getElementById('notes-list');
+  const search = document.getElementById('note-search').value.toLowerCase().trim();
+  const filtered = notes.filter(n =>
+    !search ||
+    n.title.toLowerCase().includes(search) ||
+    n.tag.toLowerCase().includes(search) ||
+    n.content.toLowerCase().includes(search)
+  );
+  if (filtered.length === 0) {
+    list.innerHTML = `<p class="empty">${notes.length === 0 ? "No notes yet. Add your first one above." : "No notes match your search."}</p>`;
+  } else {
+    list.innerHTML = filtered.slice().reverse().map(n => `
+      <div class="note-card" data-id="${n.id}">
+        <div class="note-top">
+          <div class="note-title">${escapeHtml(n.title)}</div>
+          ${n.tag ? `<div class="tag-pill">${escapeHtml(n.tag)}</div>` : ''}
+        </div>
+        <div class="note-content">${escapeHtml(n.content)}</div>
+        <div class="note-summary" id="summary-${n.id}" style="${n.summary ? 'display:block;' : ''}">${n.summary ? escapeHtml(n.summary) : ''}</div>
+        <div class="note-actions">
+          <button class="btn secondary small" data-action="summarize" data-id="${n.id}">Summarize with AI</button>
+          <button class="btn secondary small" data-action="delete" data-id="${n.id}">Delete</button>
+        </div>
+      </div>
+    `).join('');
+  }
+  updateNoteSelectors();
+  updateProgressStats();
+}
+
+function escapeHtml(s) {
+  const div = document.createElement('div');
+  div.textContent = s;
+  return div.innerHTML;
+}
+
+function updateNoteSelectors() {
+  const voiceSel = document.getElementById('voice-note-select');
+  const quizSel = document.getElementById('quiz-note-select');
+  if (notes.length === 0) {
+    voiceSel.innerHTML = '<option value="">No notes yet</option>';
+    quizSel.innerHTML = '<option value="">No notes yet</option>';
+    return;
+  }
+  const opts = notes.map(n => `<option value="${n.id}">${escapeHtml(n.title)}${n.tag ? ' — ' + escapeHtml(n.tag) : ''}</option>`).join('');
+  voiceSel.innerHTML = opts;
+  quizSel.innerHTML = opts;
+}
+
+document.getElementById('save-note-btn').addEventListener('click', () => {
+  const title = document.getElementById('note-title').value.trim();
+  const tag = document.getElementById('note-tag').value.trim();
+  const content = document.getElementById('note-content').value.trim();
+  if (!title || !content) {
+    alert('Please add both a title and some content for the note.');
+    return;
+  }
+  notes.push({ id: noteIdCounter++, title, tag, content, summary: null });
+  document.getElementById('note-title').value = '';
+  document.getElementById('note-tag').value = '';
+  document.getElementById('note-content').value = '';
+  renderNotes();
+});
+
+document.getElementById('clear-note-btn').addEventListener('click', () => {
+  document.getElementById('note-title').value = '';
+  document.getElementById('note-tag').value = '';
+  document.getElementById('note-content').value = '';
+});
+
+document.getElementById('note-search').addEventListener('input', renderNotes);
+
+document.getElementById('notes-list').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  const id = Number(btn.dataset.id);
+  const note = notes.find(n => n.id === id);
+  if (!note) return;
+
+  if (btn.dataset.action === 'delete') {
+    notes = notes.filter(n => n.id !== id);
+    renderNotes();
+    return;
+  }
+
+  if (btn.dataset.action === 'summarize') {
+    const summaryEl = document.getElementById('summary-' + id);
+    btn.disabled = true;
+    btn.textContent = 'Summarizing…';
+    try {
+      const result = await askClaude(
+        `Condense the following study note into a short, exam-ready summary (3-5 concise bullet points, plain text, no markdown symbols). Note title: "${note.title}". Content:\n\n${note.content}`
+      );
+      note.summary = result.trim();
+      summaryEl.textContent = note.summary;
+      summaryEl.style.display = 'block';
+    } catch (err) {
+      summaryEl.textContent = 'Could not generate a summary right now. Please try again.';
+      summaryEl.style.display = 'block';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Summarize with AI';
+    }
+  }
+});
+
+// ---------- Voice Assistant ----------
+let recognition = null;
+let recognizing = false;
+const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function setupRecognition(onResult) {
+  if (!SpeechRecognitionAPI) return null;
+  const rec = new SpeechRecognitionAPI();
+  rec.lang = 'en-US';
+  rec.continuous = false;
+  rec.interimResults = false;
+  rec.onresult = (e) => {
+    const text = e.results[0][0].transcript;
+    onResult(text);
+  };
+  return rec;
+}
+
+const micBtn = document.getElementById('mic-btn');
+const micLabel = document.getElementById('mic-label');
+const transcriptBox = document.getElementById('transcript-box');
+
+micBtn.addEventListener('click', () => {
+  if (!SpeechRecognitionAPI) {
+    transcriptBox.textContent = 'Speech recognition is not supported in this browser. Try Chrome or Edge.';
+    return;
+  }
+  if (recognizing) {
+    recognition.stop();
+    return;
+  }
+  recognition = setupRecognition((text) => {
+    transcriptBox.textContent = text;
+  });
+  recognition.onstart = () => {
+    recognizing = true;
+    micBtn.classList.add('listening');
+    micLabel.textContent = 'Listening… click to stop';
+    transcriptBox.textContent = 'Listening…';
+  };
+  recognition.onend = () => {
+    recognizing = false;
+    micBtn.classList.remove('listening');
+    micLabel.textContent = 'Start listening';
+  };
+  recognition.onerror = () => {
+    recognizing = false;
+    micBtn.classList.remove('listening');
+    micLabel.textContent = 'Start listening';
+    transcriptBox.textContent = 'Could not capture audio. Please try again.';
+  };
+  recognition.start();
+});
+
+document.getElementById('use-as-note-btn').addEventListener('click', () => {
+  const text = transcriptBox.textContent.trim();
+  if (!text || text === 'Your spoken words will appear here…') return;
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+  document.querySelector('nav.tabs button[data-tab="notes"]').classList.add('active');
+  document.querySelectorAll('section.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-notes').classList.add('active');
+  document.getElementById('note-content').value = text;
+  document.getElementById('note-title').focus();
+});
+
+document.getElementById('use-as-chat-btn').addEventListener('click', () => {
+  const text = transcriptBox.textContent.trim();
+  if (!text || text === 'Your spoken words will appear here…') return;
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+  document.querySelector('nav.tabs button[data-tab="chat"]').classList.add('active');
+  document.querySelectorAll('section.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-chat').classList.add('active');
+  document.getElementById('chat-input').value = text;
+  sendChatMessage();
+});
+
+document.getElementById('read-note-btn').addEventListener('click', () => {
+  const id = Number(document.getElementById('voice-note-select').value);
+  const note = notes.find(n => n.id === id);
+  if (!note) return;
+  const utter = new SpeechSynthesisUtterance(note.title + '. ' + note.content);
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(utter);
+});
+document.getElementById('stop-read-btn').addEventListener('click', () => {
+  window.speechSynthesis.cancel();
+});
+
+// ---------- Chatbot ----------
+function renderChat() {
+  const win = document.getElementById('chat-window');
+  if (chatHistory.length === 0) {
+    win.innerHTML = '<p class="empty">Ask your first question — try "Explain photosynthesis simply".</p>';
+    return;
+  }
+  win.innerHTML = chatHistory.map(m => `
+    <div class="msg ${m.role === 'user' ? 'user' : 'assistant'}">
+      <div class="bubble">${escapeHtml(m.text)}</div>
+    </div>
+  `).join('');
+  win.scrollTop = win.scrollHeight;
+}
+renderChat();
+
+async function sendChatMessage() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  chatHistory.push({ role: 'user', text });
+  input.value = '';
+  renderChat();
+  document.getElementById('chat-loading').style.display = 'block';
+  try {
+    const messages = chatHistory.map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text }));
+    const reply = await askClaude(null, {
+      messages,
+      system: "You are a friendly, concise academic tutor helping a student with study doubts. Keep answers clear and not overly long."
+    });
+    chatHistory.push({ role: 'assistant', text: reply.trim() || "Sorry, I couldn't come up with an answer just now." });
+  } catch (err) {
+    chatHistory.push({ role: 'assistant', text: "I couldn't reach the AI service just now. Please try again." });
+  }
+  document.getElementById('chat-loading').style.display = 'none';
+  renderChat();
+}
+
+document.getElementById('chat-send-btn').addEventListener('click', sendChatMessage);
+document.getElementById('chat-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendChatMessage();
+  }
+});
+document.getElementById('chat-mic-btn').addEventListener('click', () => {
+  if (!SpeechRecognitionAPI) {
+    alert('Speech recognition is not supported in this browser. Try Chrome or Edge.');
+    return;
+  }
+  const rec = setupRecognition((text) => {
+    document.getElementById('chat-input').value = text;
+  });
+  rec.start();
+});
+
+// ---------- Quiz Generator ----------
+document.getElementById('gen-quiz-btn').addEventListener('click', async () => {
+  const id = Number(document.getElementById('quiz-note-select').value);
+  const note = notes.find(n => n.id === id);
+  const quizBody = document.getElementById('quiz-body');
+  if (!note) {
+    quizBody.innerHTML = '<p class="empty">Add a note first, then generate a quiz from it.</p>';
+    return;
+  }
+  document.getElementById('quiz-loading').style.display = 'block';
+  quizBody.innerHTML = '';
+  try {
+    const raw = await askClaude(
+      `Based on this study note, write exactly 4 multiple-choice questions to test understanding. ` +
+      `Respond with ONLY valid JSON, no preamble, no markdown fences, in this exact shape: ` +
+      `[{"question":"...","options":["...","...","...","..."],"answerIndex":0,"explanation":"..."}]. ` +
+      `Note title: "${note.title}". Content:\n\n${note.content}`
+    );
+    const parsed = JSON.parse(stripJsonFence(raw));
+    currentQuiz = { tag: note.tag || note.title, questions: parsed, index: 0, score: 0 };
+    renderQuizQuestion();
+  } catch (err) {
+    quizBody.innerHTML = '<p class="empty">Could not generate a quiz right now. Please try again.</p>';
+  } finally {
+    document.getElementById('quiz-loading').style.display = 'none';
+  }
+});
+
+function renderQuizQuestion() {
+  const quizBody = document.getElementById('quiz-body');
+  if (!currentQuiz) return;
+  const { questions, index } = currentQuiz;
+  if (index >= questions.length) {
+    quizHistory.push({ tag: currentQuiz.tag, score: currentQuiz.score, total: questions.length });
+    quizBody.innerHTML = `
+      <div class="score-banner">You scored ${currentQuiz.score} / ${questions.length}</div>
+      <button class="btn secondary small" id="quiz-again-btn">Back to quiz setup</button>
+    `;
+    document.getElementById('quiz-again-btn').addEventListener('click', () => {
+      currentQuiz = null;
+      quizBody.innerHTML = '';
+    });
+    updateProgressStats();
+    renderProgressBars();
+    return;
+  }
+  const q = questions[index];
+  quizBody.innerHTML = `
+    <div class="quiz-progress">Question ${index + 1} of ${questions.length}</div>
+    <div class="quiz-q">${escapeHtml(q.question)}</div>
+    ${q.options.map((opt, i) => `<button class="quiz-opt" data-i="${i}">${escapeHtml(opt)}</button>`).join('')}
+    <div class="quiz-explain" id="quiz-explain" style="display:none;"></div>
+    <div style="margin-top:14px;">
+      <button class="btn amber" id="quiz-next-btn" style="display:none;">Next</button>
+    </div>
+  `;
+  const optButtons = quizBody.querySelectorAll('.quiz-opt');
+  optButtons.forEach(b => {
+    b.addEventListener('click', () => {
+      if (b.disabled) return;
+      optButtons.forEach(x => x.disabled = true);
+      const chosen = Number(b.dataset.i);
+      optButtons.forEach((x, i) => {
+        if (i === q.answerIndex) x.classList.add('correct');
+        else if (i === chosen) x.classList.add('incorrect');
+      });
+      if (chosen === q.answerIndex) currentQuiz.score++;
+      const explain = document.getElementById('quiz-explain');
+      explain.textContent = q.explanation || '';
+      explain.style.display = 'block';
+      document.getElementById('quiz-next-btn').style.display = 'inline-block';
+    });
+  });
+  document.getElementById('quiz-next-btn').addEventListener('click', () => {
+    currentQuiz.index++;
+    renderQuizQuestion();
+  });
+}
+
+// ---------- Progress Dashboard ----------
+function updateProgressStats() {
+  document.getElementById('stat-notes').textContent = notes.length;
+  document.getElementById('stat-quizzes').textContent = quizHistory.length;
+  const avgEl = document.getElementById('stat-avg');
+  if (quizHistory.length === 0) {
+    avgEl.textContent = '–';
+  } else {
+    const pct = Math.round(
+      100 * quizHistory.reduce((sum, q) => sum + q.score / q.total, 0) / quizHistory.length
+    );
+    avgEl.textContent = pct + '%';
+  }
+}
+
+function renderProgressBars() {
+  const el = document.getElementById('progress-bars');
+  if (quizHistory.length === 0) {
+    el.innerHTML = '<p class="empty">No quizzes taken yet. Results will appear here.</p>';
+    return;
+  }
+  el.innerHTML = quizHistory.map((q, i) => {
+    const pct = Math.round(100 * q.score / q.total);
+    return `
+      <div class="bar-row">
+        <div class="bar-label">${escapeHtml(q.tag)} — ${q.score}/${q.total}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;"></div></div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ---------- Recommendations ----------
+document.getElementById('rec-btn').addEventListener('click', async () => {
+  const recList = document.getElementById('rec-list');
+  const tags = [...new Set(notes.map(n => n.tag).filter(Boolean))];
+  if (tags.length === 0) {
+    recList.innerHTML = '<p class="empty">Add a few tagged notes first, so recommendations can be tailored to your subjects.</p>';
+    return;
+  }
+  document.getElementById('rec-loading').style.display = 'block';
+  recList.innerHTML = '';
+  try {
+    const raw = await askClaude(
+      `A student is studying these subjects/topics: ${tags.join(', ')}. ` +
+      `Suggest 4 useful study resources or next topics (mix of resource types like article, video, practice, concept-to-revisit). ` +
+      `Respond with ONLY valid JSON, no preamble, no markdown fences, shape: ` +
+      `[{"title":"...","type":"...","description":"..."}]`
+    );
+    const parsed = JSON.parse(stripJsonFence(raw));
+    recList.innerHTML = parsed.map(r => `
+      <div class="rec-card">
+        <div class="rec-type">${escapeHtml(r.type || 'Resource')}</div>
+        <div class="rec-title">${escapeHtml(r.title)}</div>
+        <div>${escapeHtml(r.description || '')}</div>
+      </div>
+    `).join('');
+  } catch (err) {
+    recList.innerHTML = '<p class="empty">Could not fetch recommendations right now. Please try again.</p>';
+  } finally {
+    document.getElementById('rec-loading').style.display = 'none';
+  }
+});
+
+// ---------- Init ----------
+renderNotes();
+renderProgressBars();
+</script>
+</body>
+</html>
